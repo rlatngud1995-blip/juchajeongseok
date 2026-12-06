@@ -544,7 +544,7 @@ def feeds(pages):
 def main():
     if os.path.isdir(OUT):
         for n in os.listdir(OUT):
-            if n in (".git", "README.md", ".gitignore"): continue
+            if n in (".git", "README.md", ".gitignore", ".vercelignore", "_generator"): continue
             p = os.path.join(OUT, n)
             shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
     os.makedirs(OUT, exist_ok=True)
