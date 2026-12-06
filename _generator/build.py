@@ -354,7 +354,7 @@ def build_home():
 {HERO_SVG}
 </div></section>
 <section class="wrap"><h2>시공 항목</h2>{svc_cards()}</section>
-<section class="wrap"><h2>시공사례</h2>{case_grid(CASES[:4])}<p><a class="more" href="/cases/">시공사례 전체 보기 →</a></p></section>
+<section class="wrap"><h2>시공사례</h2>{case_grid(CASES)}<p><a class="more" href="/cases/">시공사례 페이지 보기 →</a></p></section>
 <section class="wrap"><h2>이런 주차장을 정비합니다</h2><ul class="sites">{sites}</ul></section>
 <section class="wrap"><h2>시공 순서</h2>{process_html()}</section>
 <section class="wrap"><h2>전국 시공 지역</h2><p>시·도를 고르면 시·군·구별 시공 안내를 볼 수 있습니다.</p><div class="chips">{sido_links}</div><p><a class="more" href="/area/">전국 시·군·구 전체 보기 →</a></p></section>
@@ -395,7 +395,7 @@ def build_services():
         body = f"""
 <section class="hero sm"><div class="wrap"><div class="svc-head">{ICONS[s['icon']]}<div><p class="eyebrow">주차정석 시공 항목</p><h1>{name}</h1><p class="lead">{esc(s['desc'])}</p></div></div></div></section>
 {blk}
-{('<section class="wrap"><h2>' + name + ' 시공사례</h2>' + case_grid([c for c in CASES if s["slug"] in c[3]][:4]) + '</section>') if any(s["slug"] in c[3] for c in CASES) else ""}
+{('<section class="wrap"><h2>' + (name if any(s["slug"] in c[3] for c in CASES) else '주차정석') + ' 시공사례</h2>' + case_grid([c for c in CASES if s["slug"] in c[3]] + [c for c in CASES if s["slug"] not in c[3]]) + '</section>')}
 <section class="wrap"><h2>주차정석 {s['short']} 시공의 기준</h2><ul class="checks">{lines}</ul></section>
 <section class="wrap"><h2>시공 순서</h2>{process_html()}</section>
 <section class="wrap"><h2>지역별 {s['short']} 시공</h2><div class="chips">{sido_links}</div></section>
@@ -428,7 +428,7 @@ def build_region(r, idx, lst):
         sib = [x for x in lst if x["parent"] == r["parent"] and x is not r]
         near = sib + [x for x in near if x not in sib]
     near_html = "".join(f'<a href="{x["url"]}">{x["name"]} 주차라인 도색</a>' for x in near[:10])
-    pics = R.sample(CASES, 2)
+    pics = R.sample(CASES, len(CASES))
     case_h = R.choice(["주차정석 시공사례", "최근 시공 사진", "시공 현장 사진", "이렇게 시공합니다"])
     order = ["svc", "cases", "sites", "proc", "faq"]
     if R.random() < 0.5: order[2], order[3] = order[3], order[2]
@@ -525,9 +525,10 @@ h2{font-size:24px;margin:44px 0 16px;padding-left:12px;border-left:6px solid #ff
 .intro p{font-size:17px;margin:24px 0 0}
 .cta{max-width:1044px;margin:48px auto;background:#ffd400;border-radius:18px;padding:28px;text-align:center}
 .cta p{font-size:18px;font-weight:700;margin:0 0 16px}.cta .btn{border-color:#141414;color:#141414}.cta .btn.y{background:#141414;color:#ffd400}.cta .cta-btns{justify-content:center}
-.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .gallery figure{margin:0;background:#fff;border:1px solid #e6e3d8;border-radius:14px;overflow:hidden}
 .gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.gallery figure{box-shadow:0 2px 8px rgba(0,0,0,.05)}
 .gallery figcaption{padding:12px 14px;font-size:15px;color:#444}.gallery figcaption b{display:block;color:#1d1d1d;margin-bottom:2px}
 .foot{background:#141414;color:#bbb;padding:32px 0;font-size:14px;margin-top:40px}.foot a{color:#ddd}.f-brand{color:#fff;font-weight:800;font-size:18px}
 .f-links a{margin-right:10px}
@@ -536,7 +537,7 @@ h2{font-size:24px;margin:44px 0 16px;padding-left:12px;border-left:6px solid #ff
 .c-tel{background:#ffd400;color:#141414}.c-sms{background:#141414;color:#fff}
 @media(min-width:861px){body{padding-bottom:0}}
 @media(max-width:860px){.gnb{display:none}.tel{margin-left:auto}.hero-in{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}
-.steps{grid-template-columns:1fr 1fr}.sites,.checks,.gallery{grid-template-columns:1fr}.callbar{display:flex}.cta{margin:40px 18px}}
+.steps{grid-template-columns:1fr 1fr}.sites,.checks{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr);gap:10px}.gallery figcaption{padding:10px;font-size:13px}.callbar{display:flex}.cta{margin:40px 18px}}
 @media(max-width:420px){.cards{grid-template-columns:1fr}.tel{display:none}}
 """
 
