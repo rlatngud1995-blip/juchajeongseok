@@ -214,6 +214,25 @@ CLOSE_T = [
     "현장 위치와 원하는 작업만 알려 주시면 됩니다. {s} 주차장 상담 전화 {p}",
 ]
 
+
+# ───────── 시공사례 사진 (_generator/cases/ 폴더) ─────────
+CASES = [
+    ("case-01.jpg", "마트 실내 주차장 전기차 충전구역 도색", "실내 주차장 전기차 충전구역 2면을 하늘색 테두리와 전기차 문양으로 도색하고 카스토퍼를 설치했습니다.", ["parking-line", "car-stopper"]),
+    ("case-02.jpg", "아파트 지하주차장 전기차 충전구역 도색", "지하주차장 전기차 충전구역을 녹색 바탕과 EV 전기자동차 문구로 도색하고 STOP 카스토퍼를 설치했습니다.", ["parking-line", "car-stopper"]),
+    ("case-03.jpg", "야외 주차장 전기차 충전구역 도색", "아스팔트 야외 주차장 충전기 앞 2면을 녹색으로 도색하고 흰색 구획선과 카스토퍼를 시공했습니다.", ["parking-line", "car-stopper"]),
+    ("case-04.jpg", "지하주차장 구획 도색과 카스토퍼 설치", "지하주차장 바닥 도장 후 녹색 구획과 흰색 라인을 도색하고 반사 카스토퍼를 고정했습니다.", ["parking-line", "car-stopper"]),
+    ("case-05.jpg", "장애인 전용 주차구획 도색", "콘크리트 바닥에 장애인 전용 주차구획을 파란 바탕, 휠체어 표시, 사선 보조구역으로 도색했습니다.", ["parking-line"]),
+    ("case-06.jpg", "야외 아스콘 주차장 주차라인 도색", "새로 포장한 아스콘 주차장에 흰색 주차구획선을 일정한 간격으로 도색했습니다.", ["parking-line"]),
+    ("case-07.jpg", "실내 주차장 전기차 구역 도색 마감", "에폭시 바닥 위에 전기차 전용 구역을 도색하고 고무 카스토퍼를 구획선에 맞춰 설치했습니다.", ["parking-line", "car-stopper"]),
+]
+
+def case_grid(items, lazy=True):
+    out = '<div class="gallery">'
+    for fn, t, d, _ in items:
+        out += (f'<figure><img src="/assets/cases/{fn}" alt="{esc(t)} 시공 사진 - 주차정석" '
+                f'loading="{"lazy" if lazy else "eager"}" decoding="async"><figcaption><b>{esc(t)}</b>{esc(d)}</figcaption></figure>')
+    return out + "</div>"
+
 # ───────── 공통 레이아웃 ─────────
 def page(path, title, desc, body, jsonld=None, crumbs=None):
     canon = SITE_URL + path
@@ -255,7 +274,7 @@ def page(path, title, desc, body, jsonld=None, crumbs=None):
 <body>
 <header class="top"><div class="wrap">
 <a class="logo" href="/" aria-label="{BRAND} 홈"><span class="mark" aria-hidden="true">P</span>{BRAND}</a>
-<nav class="gnb">{nav}<a href="/area/">시공지역</a></nav>
+<nav class="gnb">{nav}<a href="/cases/">시공사례</a><a href="/area/">시공지역</a></nav>
 <a class="tel" href="tel:{PHONE_RAW}">{PHONE}</a>
 </div></header>
 <main>
@@ -266,7 +285,7 @@ def page(path, title, desc, body, jsonld=None, crumbs=None):
 <p class="f-brand">{BRAND}</p>
 <p>주차라인 도색 · 카스토퍼 · 볼라드 · 차선규제봉 시공 | 시공 지역: 전국</p>
 <p>대표번호 <a href="tel:{PHONE_RAW}">{PHONE}</a></p>
-<p class="f-links"><a href="/">홈</a> <a href="/area/">전국 시공지역</a> {''.join(f'<a href="/service/{s["slug"]}/">{s["name"]}</a> ' for s in SERVICES)}</p>
+<p class="f-links"><a href="/">홈</a> <a href="/cases/">시공사례</a> <a href="/area/">전국 시공지역</a> {''.join(f'<a href="/service/{s["slug"]}/">{s["name"]}</a> ' for s in SERVICES)}</p>
 <p class="copy">© {datetime.date.today().year} {BRAND}</p>
 </div></footer>
 <div class="callbar"><a class="c-tel" href="tel:{PHONE_RAW}">전화 상담</a><a class="c-sms" href="sms:{PHONE_RAW}">문자로 사진 보내기</a></div>
@@ -329,6 +348,7 @@ def build_home():
 {HERO_SVG}
 </div></section>
 <section class="wrap"><h2>시공 항목</h2>{svc_cards()}</section>
+<section class="wrap"><h2>시공사례</h2>{case_grid(CASES[:4])}<p><a class="more" href="/cases/">시공사례 전체 보기 →</a></p></section>
 <section class="wrap"><h2>이런 주차장을 정비합니다</h2><ul class="sites">{sites}</ul></section>
 <section class="wrap"><h2>시공 순서</h2>{process_html()}</section>
 <section class="wrap"><h2>전국 시공 지역</h2><p>시·도를 고르면 시·군·구별 시공 안내를 볼 수 있습니다.</p><div class="chips">{sido_links}</div><p><a class="more" href="/area/">전국 시·군·구 전체 보기 →</a></p></section>
@@ -369,6 +389,7 @@ def build_services():
         body = f"""
 <section class="hero sm"><div class="wrap"><div class="svc-head">{ICONS[s['icon']]}<div><p class="eyebrow">주차정석 시공 항목</p><h1>{name}</h1><p class="lead">{esc(s['desc'])}</p></div></div></div></section>
 {blk}
+{('<section class="wrap"><h2>' + name + ' 시공사례</h2>' + case_grid([c for c in CASES if s["slug"] in c[3]][:4]) + '</section>') if any(s["slug"] in c[3] for c in CASES) else ""}
 <section class="wrap"><h2>주차정석 {s['short']} 시공의 기준</h2><ul class="checks">{lines}</ul></section>
 <section class="wrap"><h2>시공 순서</h2>{process_html()}</section>
 <section class="wrap"><h2>지역별 {s['short']} 시공</h2><div class="chips">{sido_links}</div></section>
@@ -401,12 +422,15 @@ def build_region(r, idx, lst):
         sib = [x for x in lst if x["parent"] == r["parent"] and x is not r]
         near = sib + [x for x in near if x not in sib]
     near_html = "".join(f'<a href="{x["url"]}">{x["name"]} 주차라인 도색</a>' for x in near[:10])
-    order = ["svc", "sites", "proc", "faq"]
-    if R.random() < 0.5: order[1], order[2] = order[2], order[1]
+    pics = R.sample(CASES, 2)
+    case_h = R.choice(["주차정석 시공사례", "최근 시공 사진", "시공 현장 사진", "이렇게 시공합니다"])
+    order = ["svc", "cases", "sites", "proc", "faq"]
+    if R.random() < 0.5: order[2], order[3] = order[3], order[2]
     blocks = {
         "svc": f'<section class="wrap"><h2>{f(R.choice(SVC_H2))}</h2>{cards}</section>',
         "sites": f'<section class="wrap"><h2>{f(R.choice(SITE_H2))}</h2>{sites_html}</section>',
         "proc": f'<section class="wrap"><h2>{s} 시공 순서</h2>{process_html()}</section>',
+        "cases": f'<section class="wrap"><h2>{case_h}</h2>{case_grid(pics)}<p><a class="more" href="/cases/">시공사례 더 보기 →</a></p></section>',
         "faq": f'<section class="wrap"><h2>{f(R.choice(FAQ_H2))}</h2>{faq_html(faqs)}</section>',
     }
     body = f"""
@@ -495,6 +519,10 @@ h2{font-size:24px;margin:44px 0 16px;padding-left:12px;border-left:6px solid #ff
 .intro p{font-size:17px;margin:24px 0 0}
 .cta{max-width:1044px;margin:48px auto;background:#ffd400;border-radius:18px;padding:28px;text-align:center}
 .cta p{font-size:18px;font-weight:700;margin:0 0 16px}.cta .btn{border-color:#141414;color:#141414}.cta .btn.y{background:#141414;color:#ffd400}.cta .cta-btns{justify-content:center}
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.gallery figure{margin:0;background:#fff;border:1px solid #e6e3d8;border-radius:14px;overflow:hidden}
+.gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.gallery figcaption{padding:12px 14px;font-size:15px;color:#444}.gallery figcaption b{display:block;color:#1d1d1d;margin-bottom:2px}
 .foot{background:#141414;color:#bbb;padding:32px 0;font-size:14px;margin-top:40px}.foot a{color:#ddd}.f-brand{color:#fff;font-weight:800;font-size:18px}
 .f-links a{margin-right:10px}
 .callbar{position:fixed;left:0;right:0;bottom:0;display:none;z-index:20}
@@ -502,7 +530,7 @@ h2{font-size:24px;margin:44px 0 16px;padding-left:12px;border-left:6px solid #ff
 .c-tel{background:#ffd400;color:#141414}.c-sms{background:#141414;color:#fff}
 @media(min-width:861px){body{padding-bottom:0}}
 @media(max-width:860px){.gnb{display:none}.tel{margin-left:auto}.hero-in{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}
-.steps{grid-template-columns:1fr 1fr}.sites,.checks{grid-template-columns:1fr}.callbar{display:flex}.cta{margin:40px 18px}}
+.steps{grid-template-columns:1fr 1fr}.sites,.checks,.gallery{grid-template-columns:1fr}.callbar{display:flex}.cta{margin:40px 18px}}
 @media(max-width:420px){.cards{grid-template-columns:1fr}.tel{display:none}}
 """
 
@@ -549,8 +577,21 @@ def main():
             shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
     os.makedirs(OUT, exist_ok=True)
     statics(); build_home(); build_services(); build_sido()
+    here = os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(os.path.join(OUT, "assets/cases"), exist_ok=True)
+    for fn, *_ in CASES: shutil.copy(os.path.join(here, "cases", fn), os.path.join(OUT, "assets/cases", fn))
+    body = ('<section class="hero sm"><div class="wrap"><p class="eyebrow">주차정석 시공사례</p><h1>주차라인 도색 · 카스토퍼 시공사례</h1>'
+            '<p class="lead">전기차 충전구역, 장애인 주차구획, 지하주차장·야외 주차장 라인 도색과 카스토퍼 설치 현장입니다.</p></div></section>'
+            f'<section class="wrap"><h2>시공 현장 사진</h2>{case_grid(CASES, lazy=False)}</section>'
+            + cta("우리 주차장도 이렇게 바꾸고 싶다면 현장 사진을 보내 주세요. 상담 " + PHONE))
+    imgs = {"@context": "https://schema.org", "@type": "ImageGallery", "name": "주차정석 시공사례",
+            "image": [{"@type": "ImageObject", "contentUrl": f"{SITE_URL}/assets/cases/{fn}", "name": t, "description": d} for fn, t, d, _ in CASES]}
+    write("/cases/", page("/cases/", "주차라인 도색·카스토퍼 시공사례 | 주차정석",
+          f"전기차 충전구역 도색, 장애인 주차구획, 지하주차장·야외 주차장 라인 도색과 카스토퍼 설치 시공사례. 상담 {PHONE}",
+          body, [business_ld(), imgs], [("홈", "/"), ("시공사례", "/cases/")]))
     pages = [("/", "주차정석 | 주차라인 도색·카스토퍼·볼라드·차선규제봉 시공 전문", "1.0")]
     pages += [(f"/service/{s['slug']}/", f"{SVC_DETAIL[s['slug']][0]} 전문 시공 | 주차정석", "0.9") for s in SERVICES]
+    pages.append(("/cases/", "주차라인 도색·카스토퍼 시공사례 | 주차정석", "0.9"))
     pages.append(("/area/", "전국 주차라인 도색·볼라드·카스토퍼 시공 지역 | 주차정석", "0.8"))
     pages += [(f"/area/{k}/", f"{v['short']} 주차라인 도색·카스토퍼·볼라드 시공 지역 | 주차정석", "0.8") for k, v in SIDO_INFO.items()]
     for k, v in SIDO_INFO.items():
