@@ -529,7 +529,7 @@ def statics():
     write("/404.html", page("/404.html", "페이지를 찾을 수 없습니다 | 주차정석", "요청하신 페이지가 없습니다.",
           '<section class="hero sm"><div class="wrap"><h1>페이지를 찾을 수 없습니다</h1><p class="lead">주소가 바뀌었거나 없는 페이지입니다.</p><div class="cta-btns"><a class="btn y" href="/">홈으로</a><a class="btn" href="/area/">시공지역 보기</a></div></div></section>'))
     write("/robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n")
-    write("/vercel.json", json.dumps({"cleanUrls": True, "trailingSlash": True}, indent=2) + "\n")
+    write("/vercel.json", json.dumps({"framework": None, "buildCommand": "", "outputDirectory": ".", "cleanUrls": True, "trailingSlash": True}, indent=2) + "\n")
 
 def feeds(pages):
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
