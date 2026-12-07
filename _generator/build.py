@@ -2,6 +2,7 @@
 """주차정석 정적 사이트 생성기. 사용법: python3 build.py <출력폴더>"""
 import sys, os, hashlib, random, json, html, shutil, datetime
 from regions import SIDO
+import content as C
 
 # ───────── 설정 (도메인이 정해지면 SITE_URL만 바꾸고 다시 생성) ─────────
 SITE_URL = "https://www.juchajeongseok.com"
@@ -327,8 +328,9 @@ def svc_cards(extra=None):
 def process_html():
     return '<ol class="steps">' + "".join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in PROCESS) + "</ol>"
 
-def cta(text):
-    return f'<section class="cta"><p>{esc(text)}</p><div class="cta-btns"><a class="btn y" href="tel:{PHONE_RAW}">{PHONE} 전화하기</a><a class="btn" href="sms:{PHONE_RAW}">문자 상담</a></div></section>'
+def cta(text, R=None):
+    t1, t2 = (R.choice(C.BTN_TEL), R.choice(C.BTN_SMS)) if R else ("전화하기", "문자 상담")
+    return f'<section class="cta"><p>{esc(text)}</p><div class="cta-btns"><a class="btn y" href="tel:{PHONE_RAW}">{PHONE} {t1}</a><a class="btn" href="sms:{PHONE_RAW}">{t2}</a></div></section>'
 
 HERO_SVG = '''<svg class="hero-art" viewBox="0 0 360 240" role="img" aria-label="위에서 내려다본 주차장 구획선과 카스토퍼, 볼라드 일러스트">
 <rect width="360" height="240" rx="18" fill="#2b2b2b"/>
@@ -408,48 +410,47 @@ def build_services():
 # ───────── 지역 페이지 ─────────
 def build_region(r, idx, lst):
     R = rng_for(r["sido_slug"] + r["slug"])
-    rr, s = r["label"], r["short"]
-    def f(t): return t.format(r=rr, s=s, p=PHONE)
-    title = f(TITLE_T[R.randrange(len(TITLE_T))])
-    h1 = f(H1_T[R.randrange(len(H1_T))])
-    desc = f(DESC_T[R.randrange(len(DESC_T))])
-    opening = f(OPEN_T[R.randrange(len(OPEN_T))])
-    flavor = [SIDO_FLAVOR[r["sido_slug"]], f(R.choice(KIND_FLAVOR[r["kind"]]))]
+    rr, s, sd = r["label"], r["short"], r["sido_short"]
+    def f(t): return t.format(r=rr, s=s, p=PHONE, sd=sd)
+    def V(t): return C.vary(t, R)
+    title = C.make_title(R, rr)
+    h1 = C.make_h1(R, rr)
+    desc = C.make_desc(R, rr, PHONE)
+    opening = V(C.make_opening(R, f))
+    flavor = [V(C.sido_flavor(R, r["sido_slug"], sd)), V(f(R.choice(C.KIND_FLAVOR[r["kind"]])))]
     R.shuffle(flavor)
-    svc_txt = {k: R.choice(v) for k, v in SVC_LINES.items()}
     svc_order = SERVICES[:]; R.shuffle(svc_order)
     cards = '<div class="cards">' + "".join(
-        f'<a class="card" href="/service/{x["slug"]}/">{ICONS[x["icon"]]}<h3>{s} {x["short"]}</h3><p>{esc(svc_txt[x["slug"]])}</p></a>' for x in svc_order) + "</div>"
-    sites = R.sample(SITES, 4)
-    sites_html = '<ul class="sites">' + "".join(f'<li><b>{s} {n}</b>{esc(R.choice(t))}</li>' for n, t in sites) + "</ul>"
-    faqs = [(f(q), f(a)) for q, a in R.sample(FAQ_POOL, 4)]
+        f'<a class="card" href="/service/{x["slug"]}/">{ICONS[x["icon"]]}<h3>{s} {x["short"]}</h3><p>{esc(V(R.choice(C.SVC_LINES[x["slug"]])))}</p></a>' for x in svc_order) + "</div>"
+    sites = R.sample(C.SITES, 4)
+    sites_html = '<ul class="sites">' + "".join(f'<li><b>{s} {n}</b>{esc(V(R.choice(t)))}</li>' for n, t in sites) + "</ul>"
+    faqs = [(q, V(a)) for q, a in C.make_faqs(R, f, 5)]
     near = [x for j, x in enumerate(lst) if x is not r and abs(j - idx) <= 5][:8]
     if r["parent"]:
         sib = [x for x in lst if x["parent"] == r["parent"] and x is not r]
         near = sib + [x for x in near if x not in sib]
-    near_html = "".join(f'<a href="{x["url"]}">{x["name"]} 주차라인 도색</a>' for x in near[:10])
+    near_html = "".join(f'<a href="{x["url"]}">{(x["name"] + " " + R.choice(C.NEAR_SUFFIX)).strip()}</a>' for x in near[:10])
     pics = R.sample(CASES, len(CASES))
-    case_h = R.choice(["주차정석 시공사례", "최근 시공 사진", "시공 현장 사진", "이렇게 시공합니다"])
     order = ["svc", "cases", "sites", "proc", "faq"]
-    if R.random() < 0.5: order[2], order[3] = order[3], order[2]
+    R.shuffle(order)
     blocks = {
-        "svc": f'<section class="wrap"><h2>{f(R.choice(SVC_H2))}</h2>{cards}</section>',
-        "sites": f'<section class="wrap"><h2>{f(R.choice(SITE_H2))}</h2>{sites_html}</section>',
-        "proc": f'<section class="wrap"><h2>{s} 시공 순서</h2>{process_html()}</section>',
-        "cases": f'<section class="wrap"><h2>{case_h}</h2>{case_grid(pics)}<p><a class="more" href="/cases/">시공사례 더 보기 →</a></p></section>',
-        "faq": f'<section class="wrap"><h2>{f(R.choice(FAQ_H2))}</h2>{faq_html(faqs)}</section>',
+        "svc": f'<section class="wrap"><h2>{f(R.choice(C.SVC_H2))}</h2>{cards}</section>',
+        "sites": f'<section class="wrap"><h2>{f(R.choice(C.SITE_H2))}</h2>{sites_html}</section>',
+        "proc": f'<section class="wrap"><h2>{f(R.choice(C.PROC_H2))}</h2>{C.process_html(R, esc)}</section>',
+        "cases": f'<section class="wrap"><h2>{R.choice(C.CASE_H2)}</h2>{C.region_case_grid(R, pics, esc)}<p><a class="more" href="/cases/">{R.choice(C.MORE_CASES)}</a></p></section>',
+        "faq": f'<section class="wrap"><h2>{f(R.choice(C.FAQ_H2))}</h2>{faq_html(faqs)}</section>',
     }
     body = f"""
 <section class="hero sm"><div class="wrap">
 <p class="eyebrow">{esc(r['sido_full'])} · {esc(r['name'])}</p>
 <h1>{esc(h1)}</h1>
 <p class="lead">{esc(opening)}</p>
-<div class="cta-btns"><a class="btn y" href="tel:{PHONE_RAW}">{PHONE} 전화 상담</a><a class="btn" href="sms:{PHONE_RAW}">문자 상담</a></div>
+<div class="cta-btns"><a class="btn y" href="tel:{PHONE_RAW}">{PHONE} {R.choice(C.BTN_TEL)}</a><a class="btn" href="sms:{PHONE_RAW}">{R.choice(C.BTN_SMS)}</a></div>
 </div></section>
 <section class="wrap intro"><p>{esc(flavor[0])}</p><p>{esc(flavor[1])}</p></section>
 {''.join(blocks[k] for k in order)}
-<section class="wrap"><h2>{esc(r['sido_short'])} 인근 지역</h2><div class="chips">{near_html}<a href="/area/{r['sido_slug']}/">{esc(r['sido_short'])} 전체 지역</a></div></section>
-{cta(f(R.choice(CLOSE_T)))}
+<section class="wrap"><h2>{esc(f(R.choice(C.NEAR_H2)))}</h2><div class="chips">{near_html}<a href="/area/{r['sido_slug']}/">{esc(sd)} 전체 지역</a></div></section>
+{cta(V(C.make_close(R, f)), R)}
 """
     crumbs = [("홈", "/"), ("시공지역", "/area/"), (r["sido_short"], f"/area/{r['sido_slug']}/"), (r["name"], r["url"])]
     area = {"@type": "AdministrativeArea", "name": f"{r['sido_full']} {r['name']}" if r["sido_slug"] != "sejong" else r["sido_full"]}
