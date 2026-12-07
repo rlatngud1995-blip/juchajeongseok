@@ -1,0 +1,40 @@
+# 주차정석
+
+> 주차정석은 대한민국 전국 시·군·구로 출장하는 주차장 정비 시공 업체입니다. 주차라인(주차구획선) 도색·재도색, 카스토퍼 설치·교체, 볼라드 시공, 차선규제봉 설치를 합니다. 대표번호 010-9413-4686.
+
+- 시공 지역: 전국 (시·도 17개, 시·군·구 269개 지역 페이지)
+- 주요 현장: 아파트 지하주차장, 상가, 공장·물류센터, 병원, 학교, 관공서, 전기차 충전구역
+- 상담: 전화 또는 문자로 현장 위치와 사진 전송 → 1차 견적 → 현장 실측 후 확정
+- 기준: 주차장법 시행규칙 제3조 주차단위구획(일반형 2.5m×5.0m 이상 등), 소방기본법 시행령 소방차 전용구역 표시 기준을 따름
+
+## 서비스
+- [주차라인 도색](https://www.juchajeongseok.com/service/parking-line/): 주차구획선·화살표·문자 표시를 바닥 재질에 맞는 도료로 새로 그리거나 재도색합니다.
+- [카스토퍼 설치](https://www.juchajeongseok.com/service/car-stopper/): 후진 차량이 벽·화단·보행로에 닿지 않도록 고무 카스토퍼를 앵커로 단단히 고정합니다.
+- [볼라드 시공](https://www.juchajeongseok.com/service/bollard/): 보행로와 출입구 앞에 스테인리스·탄성·탈착식 볼라드를 세워 차량 진입을 막습니다.
+- [차선규제봉 설치](https://www.juchajeongseok.com/service/lane-pole/): 진출입로·회전 구간에 탄성 규제봉을 세워 역주행과 차선 이탈을 막습니다.
+
+## 자료
+- [주차구획 크기·노면표시 색상 기준](https://www.juchajeongseok.com/guide/)
+- [시공사례 사진](https://www.juchajeongseok.com/cases/)
+
+## 시공 지역 (시·도)
+- [서울특별시](https://www.juchajeongseok.com/area/seoul/)
+- [부산광역시](https://www.juchajeongseok.com/area/busan/)
+- [대구광역시](https://www.juchajeongseok.com/area/daegu/)
+- [인천광역시](https://www.juchajeongseok.com/area/incheon/)
+- [광주광역시](https://www.juchajeongseok.com/area/gwangju/)
+- [대전광역시](https://www.juchajeongseok.com/area/daejeon/)
+- [울산광역시](https://www.juchajeongseok.com/area/ulsan/)
+- [세종특별자치시](https://www.juchajeongseok.com/area/sejong/)
+- [경기도](https://www.juchajeongseok.com/area/gyeonggi/)
+- [강원특별자치도](https://www.juchajeongseok.com/area/gangwon/)
+- [충청북도](https://www.juchajeongseok.com/area/chungbuk/)
+- [충청남도](https://www.juchajeongseok.com/area/chungnam/)
+- [전북특별자치도](https://www.juchajeongseok.com/area/jeonbuk/)
+- [전라남도](https://www.juchajeongseok.com/area/jeonnam/)
+- [경상북도](https://www.juchajeongseok.com/area/gyeongbuk/)
+- [경상남도](https://www.juchajeongseok.com/area/gyeongnam/)
+- [제주특별자치도](https://www.juchajeongseok.com/area/jeju/)
+
+## 전체 지역 페이지 목록
+- [https://www.juchajeongseok.com/llms-full.txt](https://www.juchajeongseok.com/llms-full.txt)

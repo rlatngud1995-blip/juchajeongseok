@@ -11,6 +11,7 @@ PHONE = "010-9413-4686"
 PHONE_RAW = "01094134686"
 NAVER_VERIFY = ""   # 네이버 서치어드바이저 HTML 태그 content 값
 GOOGLE_VERIFY = ""
+INDEXNOW_KEY = "f3b9c2d84a6e4e1fa7c0b5d2e9184c6a"   # IndexNow(네이버·빙) 키 — 사이트 루트에 같은 이름의 .txt 파일로 올라감
 TODAY = datetime.date.today().isoformat()
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
@@ -76,6 +77,9 @@ def rng_for(key):
     return random.Random(int(hashlib.md5(key.encode()).hexdigest(), 16))
 
 esc = html.escape
+GEO_CODE = {"seoul": "KR-11", "busan": "KR-26", "daegu": "KR-27", "incheon": "KR-28", "gwangju": "KR-29", "daejeon": "KR-30",
+            "ulsan": "KR-31", "sejong": "KR-50", "gyeonggi": "KR-41", "gangwon": "KR-42", "chungbuk": "KR-43", "chungnam": "KR-44",
+            "jeonbuk": "KR-45", "jeonnam": "KR-46", "gyeongbuk": "KR-47", "gyeongnam": "KR-48", "jeju": "KR-49"}
 
 # ───────── 서비스 ─────────
 SERVICES = [
@@ -241,8 +245,11 @@ def case_grid(items, lazy=True):
     return out + "</div>"
 
 # ───────── 공통 레이아웃 ─────────
-def page(path, title, desc, body, jsonld=None, crumbs=None):
+def page(path, title, desc, body, jsonld=None, crumbs=None, geo=None):
     canon = SITE_URL + path
+    geo_html = ""
+    if geo:
+        geo_html = f'<meta name="geo.region" content="{geo[0]}">\n<meta name="geo.placename" content="{esc(geo[1])}">\n'
     meta_v = ""
     if NAVER_VERIFY: meta_v += f'<meta name="naver-site-verification" content="{esc(NAVER_VERIFY)}">\n'
     if GOOGLE_VERIFY: meta_v += f'<meta name="google-site-verification" content="{esc(GOOGLE_VERIFY)}">\n'
@@ -264,12 +271,16 @@ def page(path, title, desc, body, jsonld=None, crumbs=None):
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{canon}">
-{meta_v}<meta property="og:type" content="website">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+{geo_html}{meta_v}<meta property="og:type" content="website">
 <meta property="og:site_name" content="{BRAND}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{canon}">
 <meta property="og:image" content="{SITE_URL}/assets/og.png">
+<meta property="og:image:alt" content="{BRAND} 주차라인 도색·카스토퍼·볼라드·차선규제봉 시공">
+<meta property="article:modified_time" content="{TODAY}">
+<link rel="alternate" type="text/plain" title="llms.txt" href="{SITE_URL}/llms.txt">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -281,7 +292,7 @@ def page(path, title, desc, body, jsonld=None, crumbs=None):
 <body>
 <header class="top"><div class="wrap">
 <a class="logo" href="/" aria-label="{BRAND} 홈"><span class="mark" aria-hidden="true">P</span>{BRAND}</a>
-<nav class="gnb">{nav}<a href="/cases/">시공사례</a><a href="/area/">시공지역</a></nav>
+<nav class="gnb">{nav}<a href="/cases/">시공사례</a><a href="/area/">시공지역</a><a href="/guide/">기준</a></nav>
 <a class="tel" href="tel:{PHONE_RAW}">{PHONE}</a>
 </div></header>
 <main>
@@ -292,7 +303,7 @@ def page(path, title, desc, body, jsonld=None, crumbs=None):
 <p class="f-brand">{BRAND}</p>
 <p>주차라인 도색 · 카스토퍼 · 볼라드 · 차선규제봉 시공 | 시공 지역: 전국</p>
 <p>대표번호 <a href="tel:{PHONE_RAW}">{PHONE}</a></p>
-<p class="f-links"><a href="/">홈</a> <a href="/cases/">시공사례</a> <a href="/area/">전국 시공지역</a> {''.join(f'<a href="/service/{s["slug"]}/">{s["name"]}</a> ' for s in SERVICES)}</p>
+<p class="f-links"><a href="/">홈</a> <a href="/cases/">시공사례</a> <a href="/area/">전국 시공지역</a> <a href="/guide/">주차구획 기준</a> {''.join(f'<a href="/service/{s["slug"]}/">{s["name"]}</a> ' for s in SERVICES)}</p>
 <p class="copy">© {datetime.date.today().year} {BRAND}</p>
 </div></footer>
 <div class="callbar"><a class="c-tel" href="tel:{PHONE_RAW}">전화 상담</a><a class="c-sms" href="sms:{PHONE_RAW}">문자로 사진 보내기</a></div>
@@ -301,7 +312,9 @@ def page(path, title, desc, body, jsonld=None, crumbs=None):
 """
 
 def business_ld(area=None):
-    d = {"@context": "https://schema.org", "@type": "HomeAndConstructionBusiness", "name": BRAND,
+    d = {"@context": "https://schema.org", "@type": "HomeAndConstructionBusiness", "@id": SITE_URL + "/#business", "name": BRAND,
+         "alternateName": ["주차정석 주차라인", "Juchajeongseok"], "logo": SITE_URL + "/apple-touch-icon.png",
+         "knowsAbout": ["주차라인 도색", "주차구획선", "카스토퍼", "볼라드", "차선규제봉", "전기차 충전구역 도색", "장애인 전용 주차구역", "소방차 전용구역"],
          "url": SITE_URL + "/", "telephone": "+82-10-9413-4686", "image": SITE_URL + "/assets/og.png",
          "description": "주차라인 도색, 카스토퍼 설치, 볼라드 시공, 차선규제봉 설치 전문",
          "areaServed": area or "대한민국",
@@ -365,7 +378,8 @@ def build_home():
 """
     write("/", page("/", "주차정석 | 주차라인 도색·카스토퍼·볼라드·차선규제봉 시공 전문",
         f"주차라인 도색, 카스토퍼 설치·교체, 볼라드·차선규제봉 시공 전문 주차정석. 전국 아파트·상가·공장 주차장 출장 시공. 상담 {PHONE}",
-        body, [business_ld(), faq_ld(faqs)]))
+        body, [business_ld(), faq_ld(faqs), {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE_URL + "/#website",
+               "url": SITE_URL + "/", "name": BRAND, "inLanguage": "ko-KR", "publisher": {"@id": SITE_URL + "/#business"}}]))
 
 def faq_html(items):
     return '<div class="faq">' + "".join(f"<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in items) + "</div>"
@@ -431,7 +445,14 @@ def build_region(r, idx, lst):
         near = sib + [x for x in near if x not in sib]
     near_html = "".join(f'<a href="{x["url"]}">{(x["name"] + " " + R.choice(C.NEAR_SUFFIX)).strip()}</a>' for x in near[:10])
     pics = R.sample(CASES, len(CASES))
-    order = ["svc", "cases", "sites", "proc", "faq"]
+    sum_txt, sum_html = C.summary_html(R, rr, s, r["sido_full"], r["name"], PHONE, esc, V)
+    facts = [V(R.choice(x)) for x in R.sample(C.FACTS, 2)]
+    facts_html = '<ul class="facts">' + "".join(f"<li>{esc(x)}</li>" for x in facts) + f'</ul><p><a class="more" href="/guide/">{R.choice(C.FACT_MORE)}</a></p>'
+    signs = [V(R.choice(x)) for x in R.sample(C.SIGNS, 4)]
+    signs_html = '<ul class="signs">' + "".join(f"<li>{esc(x)}</li>" for x in signs) + f"</ul><p>{esc(V(R.choice(C.SIGN_TAIL)))}</p>"
+    costs = R.sample(C.COST, 3)
+    cost_html = '<dl class="cost">' + "".join(f"<div><dt>{esc(R.choice(n))}</dt><dd>{esc(V(R.choice(t)))}</dd></div>" for n, t in costs) + "</dl>"
+    order = ["svc", "cases", "sites", "proc", "faq", "fact", "sign", "cost"]
     R.shuffle(order)
     blocks = {
         "svc": f'<section class="wrap"><h2>{f(R.choice(C.SVC_H2))}</h2>{cards}</section>',
@@ -439,6 +460,9 @@ def build_region(r, idx, lst):
         "proc": f'<section class="wrap"><h2>{f(R.choice(C.PROC_H2))}</h2>{C.process_html(R, esc)}</section>',
         "cases": f'<section class="wrap"><h2>{R.choice(C.CASE_H2)}</h2>{C.region_case_grid(R, pics, esc)}<p><a class="more" href="/cases/">{R.choice(C.MORE_CASES)}</a></p></section>',
         "faq": f'<section class="wrap"><h2>{f(R.choice(C.FAQ_H2))}</h2>{faq_html(faqs)}</section>',
+        "fact": f'<section class="wrap"><h2>{f(R.choice(C.FACT_H2))}</h2>{facts_html}</section>',
+        "sign": f'<section class="wrap"><h2>{f(R.choice(C.SIGN_H2))}</h2>{signs_html}</section>',
+        "cost": f'<section class="wrap"><h2>{f(R.choice(C.COST_H2))}</h2>{cost_html}</section>',
     }
     body = f"""
 <section class="hero sm"><div class="wrap">
@@ -447,14 +471,28 @@ def build_region(r, idx, lst):
 <p class="lead">{esc(opening)}</p>
 <div class="cta-btns"><a class="btn y" href="tel:{PHONE_RAW}">{PHONE} {R.choice(C.BTN_TEL)}</a><a class="btn" href="sms:{PHONE_RAW}">{R.choice(C.BTN_SMS)}</a></div>
 </div></section>
+<section class="wrap summary" id="summary"><h2>{f(R.choice(C.SUM_H2))}</h2>{sum_html}<p class="upd">{R.choice(C.UPD_LABEL)} <time datetime="{TODAY}">{TODAY}</time></p></section>
 <section class="wrap intro"><p>{esc(flavor[0])}</p><p>{esc(flavor[1])}</p></section>
 {''.join(blocks[k] for k in order)}
 <section class="wrap"><h2>{esc(f(R.choice(C.NEAR_H2)))}</h2><div class="chips">{near_html}<a href="/area/{r['sido_slug']}/">{esc(sd)} 전체 지역</a></div></section>
 {cta(V(C.make_close(R, f)), R)}
 """
     crumbs = [("홈", "/"), ("시공지역", "/area/"), (r["sido_short"], f"/area/{r['sido_slug']}/"), (r["name"], r["url"])]
-    area = {"@type": "AdministrativeArea", "name": f"{r['sido_full']} {r['name']}" if r["sido_slug"] != "sejong" else r["sido_full"]}
-    write(r["url"], page(r["url"], title, desc, body, [business_ld(area), faq_ld(faqs)], crumbs))
+    area_name = f"{r['sido_full']} {r['name']}" if r["sido_slug"] != "sejong" else r["sido_full"]
+    area = {"@type": "AdministrativeArea", "name": area_name,
+            "containedInPlace": {"@type": "AdministrativeArea", "name": r["sido_full"]}}
+    url = SITE_URL + r["url"]
+    webpage = {"@context": "https://schema.org", "@type": "WebPage", "@id": url + "#webpage", "url": url, "name": title,
+               "description": desc, "inLanguage": "ko-KR", "dateModified": TODAY, "isPartOf": {"@id": SITE_URL + "/#website"},
+               "about": {"@id": SITE_URL + "/#business"}, "abstract": sum_txt,
+               "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["#summary .sum-lead"]},
+               "primaryImageOfPage": {"@type": "ImageObject", "url": f"{SITE_URL}/assets/cases/{pics[0][0]}"}}
+    svcs = [{"@context": "https://schema.org", "@type": "Service", "serviceType": x["name"], "name": f"{area_name} {x['name']}",
+             "description": x["desc"], "areaServed": area, "provider": {"@id": SITE_URL + "/#business"},
+             "url": url} for x in SERVICES]
+    DESCS[r["url"]] = desc
+    write(r["url"], page(r["url"], title, desc, body, [business_ld(area), webpage, faq_ld(faqs)] + svcs, crumbs,
+                         geo=(GEO_CODE[r["sido_slug"]], area_name)))
     return title
 
 def build_sido():
@@ -485,6 +523,86 @@ def build_sido():
     write("/area/", page("/area/", "전국 주차라인 도색·볼라드·카스토퍼 시공 지역 | 주차정석",
                          f"서울·경기·인천·충청·전라·경상·강원·제주 전국 시·군·구 주차라인 도색과 주차장 안전시설 시공. 상담 {PHONE}", body,
                          [business_ld()], [("홈", "/"), ("시공지역", "/area/")]))
+
+
+# ───────── 기준 정리 페이지 (/guide/) ─────────
+GUIDE_FAQ = [
+    ("일반 주차면 크기는 얼마인가요?", "주차장법 시행규칙 제3조에 따라 평행주차가 아닌 일반형 주차단위구획은 너비 2.5m, 길이 5.0m 이상입니다."),
+    ("확장형 주차면 크기는 얼마인가요?", "확장형 주차단위구획은 너비 2.6m, 길이 5.2m 이상입니다."),
+    ("장애인 전용 주차면 크기는 얼마인가요?", "장애인 전용 주차단위구획은 너비 3.3m, 길이 5.0m 이상입니다."),
+    ("경차 전용 주차면은 무슨 색으로 긋나요?", "주차단위구획은 흰색 실선이 원칙이고, 경형자동차 전용주차구획은 파란색 실선으로 표시합니다. 크기는 2.0m×3.6m 이상입니다."),
+    ("소방차 전용구역은 어떻게 표시하나요?", "소방기본법 시행령에 따라 노면표지 도료는 황색을 기본으로 하고 외곽선은 빗금무늬로, 'P'와 '소방차 전용' 문자는 백색으로 표시합니다."),
+    ("소방차 전용구역 설치 대상은 어디인가요?", "세대수 100세대 이상 아파트와 3층 이상 기숙사가 대상입니다(소방기본법 시행령 제7조의12)."),
+    ("장애인 전용 주차구획은 몇 면 이상 있어야 하나요?", "장애인등편의법 대상 시설의 부설주차장은 주차대수의 3% 이상을 장애인 전용으로 설치해야 하며, 계산 결과의 소수점은 올립니다."),
+    ("전기차 충전구역에 일반차를 세우면 어떻게 되나요?", "친환경자동차법 제11조의2에 따라 충전구역에 일반 차량을 주차하거나 충전을 방해하면 과태료 단속 대상입니다."),
+]
+def build_guide():
+    rows = [("경형", "2.0m × 3.6m", "1.7m × 4.5m"), ("일반형", "2.5m × 5.0m", "2.0m × 6.0m"), ("확장형", "2.6m × 5.2m", "-"),
+            ("장애인 전용", "3.3m × 5.0m", "-"), ("이륜자동차 전용", "1.0m × 2.3m", "1.0m × 2.3m")]
+    table = ('<div class="tbl"><table><caption>주차단위구획 최소 크기 (너비 × 길이, 주차장법 시행규칙 제3조)</caption>'
+             '<thead><tr><th scope="col">구분</th><th scope="col">평행주차 외</th><th scope="col">평행주차</th></tr></thead><tbody>'
+             + "".join(f"<tr><th scope=\"row\">{a}</th><td>{b}</td><td>{c}</td></tr>" for a, b, c in rows) + "</tbody></table></div>"
+             '<p class="note">보도와 차도 구분이 없는 주거지역 도로의 평행주차 일반형은 2.0m × 5.0m 이상입니다.</p>')
+    colors = [("일반 주차구획", "흰색 실선"), ("경형 전용구획", "파란색 실선"), ("소방차 전용구역", "황색 빗금 외곽선 + 백색 'P'·'소방차 전용' 문자"),
+              ("장애인 전용구획", "청색 바탕과 장애인 표시(실무상 많이 쓰는 방식)"), ("전기차 충전구역", "녹색 계열 바탕과 'EV 전기자동차' 문자(실무상 많이 쓰는 방식)")]
+    col = '<dl class="cost">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in colors) + "</dl>"
+    faq = faq_html(GUIDE_FAQ)
+    src = ('<ul class="src"><li><a href="https://www.law.go.kr/법령/주차장법시행규칙" rel="nofollow">주차장법 시행규칙 (국가법령정보센터)</a></li>'
+           '<li><a href="https://www.law.go.kr/법령/소방기본법시행령" rel="nofollow">소방기본법 시행령 (국가법령정보센터)</a></li>'
+           '<li><a href="https://www.law.go.kr/법령/환경친화적자동차의개발및보급촉진에관한법률" rel="nofollow">환경친화적 자동차의 개발 및 보급 촉진에 관한 법률</a></li>'
+           '<li><a href="https://www.easylaw.go.kr/" rel="nofollow">찾기쉬운 생활법령정보</a></li></ul>')
+    body = f"""
+<section class="hero sm"><div class="wrap"><p class="eyebrow">주차정석 자료실</p><h1>주차구획 크기·노면표시 색상 기준 정리</h1>
+<p class="lead">주차라인을 새로 긋거나 재도색하기 전에 확인해야 할 주차장법·소방기본법·친환경자동차법 기준을 한 페이지에 모았습니다.</p></div></section>
+<section class="wrap summary" id="summary"><h2>핵심 요약</h2><p class="sum-lead">국내 주차장의 일반형 주차면은 너비 2.5m·길이 5.0m 이상, 확장형은 2.6m·5.2m 이상, 장애인 전용은 3.3m·5.0m 이상이며, 구획선은 흰색 실선(경차 전용은 파란색 실선)으로 표시합니다. 100세대 이상 아파트에는 황색 노면표지의 소방차 전용구역을 둬야 합니다.</p><p class="upd">최종 업데이트 <time datetime="{TODAY}">{TODAY}</time></p></section>
+<section class="wrap"><h2>주차단위구획 최소 크기</h2>{table}</section>
+<section class="wrap"><h2>구역별 표시 색상</h2>{col}</section>
+<section class="wrap"><h2>설치 의무 기준</h2><ul class="facts">
+<li>장애인 전용 주차구획: 장애인등편의법 대상 시설 부설주차장 주차대수의 3% 이상 (소수점 올림)</li>
+<li>소방차 전용구역: 100세대 이상 아파트, 3층 이상 기숙사 (소방기본법 시행령 제7조의12)</li>
+<li>환경친화적 자동차 충전시설·전용주차구역: 공공건물·공중이용시설·공동주택 등 대상 시설 (친환경자동차법 제11조의2, 세부 비율은 시행령·시도 조례)</li></ul></section>
+<section class="wrap"><h2>자주 묻는 질문</h2>{faq}</section>
+<section class="wrap"><h2>출처</h2>{src}<p class="note">법령은 개정될 수 있으므로 설계·준공 검사 전에는 최신 법령과 지자체 조례를 확인하세요. 이 페이지는 일반 안내이며 법률 자문이 아닙니다.</p></section>
+{cta("기준에 맞춘 주차라인 도색이 필요하면 현장 사진을 보내 주세요. 상담 " + PHONE)}
+"""
+    art = {"@context": "https://schema.org", "@type": "Article", "headline": "주차구획 크기·노면표시 색상 기준 정리",
+           "inLanguage": "ko-KR", "dateModified": TODAY, "author": {"@id": SITE_URL + "/#business"},
+           "publisher": {"@id": SITE_URL + "/#business"}, "mainEntityOfPage": SITE_URL + "/guide/",
+           "about": ["주차장법 시행규칙", "주차단위구획", "소방차 전용구역", "장애인 전용 주차구역", "전기차 충전구역"]}
+    write("/guide/", page("/guide/", "주차구획 크기·주차선 색상 기준 정리 (주차장법·소방기본법) | 주차정석",
+          "일반형 2.5×5.0m, 확장형 2.6×5.2m, 장애인 3.3×5.0m 등 주차단위구획 크기와 흰색·파란색 실선, 소방차 전용구역 황색 표시 기준을 정리했습니다.",
+          body, [business_ld(), art, faq_ld(GUIDE_FAQ)], [("홈", "/"), ("주차구획 기준", "/guide/")]))
+
+def ai_files(pages):
+    svc = "\n".join(f"- [{s['name']}]({SITE_URL}/service/{s['slug']}/): {s['desc']}" for s in SERVICES)
+    sido = "\n".join(f"- [{v['full']}]({SITE_URL}/area/{k}/)" for k, v in SIDO_INFO.items())
+    head = f"""# {BRAND}
+
+> {BRAND}은 대한민국 전국 시·군·구로 출장하는 주차장 정비 시공 업체입니다. 주차라인(주차구획선) 도색·재도색, 카스토퍼 설치·교체, 볼라드 시공, 차선규제봉 설치를 합니다. 대표번호 {PHONE}.
+
+- 시공 지역: 전국 (시·도 17개, 시·군·구 {len(REGIONS)}개 지역 페이지)
+- 주요 현장: 아파트 지하주차장, 상가, 공장·물류센터, 병원, 학교, 관공서, 전기차 충전구역
+- 상담: 전화 또는 문자로 현장 위치와 사진 전송 → 1차 견적 → 현장 실측 후 확정
+- 기준: 주차장법 시행규칙 제3조 주차단위구획(일반형 2.5m×5.0m 이상 등), 소방기본법 시행령 소방차 전용구역 표시 기준을 따름
+
+## 서비스
+{svc}
+
+## 자료
+- [주차구획 크기·노면표시 색상 기준]({SITE_URL}/guide/)
+- [시공사례 사진]({SITE_URL}/cases/)
+
+## 시공 지역 (시·도)
+{sido}
+"""
+    write("/llms.txt", head + f"\n## 전체 지역 페이지 목록\n- [{SITE_URL}/llms-full.txt]({SITE_URL}/llms-full.txt)\n")
+    full = "\n".join(f"- [{r['label']} 주차라인 도색·카스토퍼·볼라드·차선규제봉]({SITE_URL}{r['url']})" for r in REGIONS)
+    write("/llms-full.txt", head + "\n## 시·군·구 지역 페이지\n" + full + "\n")
+    bots = ["Googlebot", "Yeti", "Bingbot", "Daum", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "Google-Extended",
+            "PerplexityBot", "ClaudeBot", "Claude-SearchBot", "Applebot-Extended", "CCBot"]
+    rob = "".join(f"User-agent: {b}\nAllow: /\n\n" for b in bots)
+    write("/robots.txt", rob + f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n")
+    write(f"/{INDEXNOW_KEY}.txt", INDEXNOW_KEY + "\n")
 
 # ───────── 정적 파일 ─────────
 CSS = """
@@ -531,6 +649,13 @@ h2{font-size:24px;margin:44px 0 16px;padding-left:12px;border-left:6px solid #ff
 .gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 .gallery figure{box-shadow:0 2px 8px rgba(0,0,0,.05)}
 .gallery figcaption{padding:12px 14px;font-size:15px;color:#444}.gallery figcaption b{display:block;color:#1d1d1d;margin-bottom:2px}
+.summary{background:#fff;border:2px solid #ffd400;border-radius:16px;padding:4px 22px 16px;margin-top:28px}
+.summary h2{margin-top:20px}.sum-lead{font-size:17px;font-weight:600;margin:0 0 14px}
+.kv,.cost{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 18px;margin:0}.kv div,.cost div{border-bottom:1px dashed #e2dfd3;padding:6px 0}
+.kv dt,.cost dt{font-size:13px;color:#777;font-weight:700}.kv dd,.cost dd{margin:0}.upd{font-size:13px;color:#888;margin:12px 0 0}
+.facts,.signs,.src{padding-left:20px;margin:0}.facts li,.signs li{margin:6px 0}.signs li::marker{content:"☐ "}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff}caption{text-align:left;font-weight:700;padding:6px 0}
+th,td{border:1px solid #e6e3d8;padding:10px;text-align:left}thead th{background:#141414;color:#fff}.note{font-size:14px;color:#666}
 .foot{background:#141414;color:#bbb;padding:32px 0;font-size:14px;margin-top:40px}.foot a{color:#ddd}.f-brand{color:#fff;font-weight:800;font-size:18px}
 .f-links a{margin-right:10px}
 .callbar{position:fixed;left:0;right:0;bottom:0;display:none;z-index:20}
@@ -538,7 +663,7 @@ h2{font-size:24px;margin:44px 0 16px;padding-left:12px;border-left:6px solid #ff
 .c-tel{background:#ffd400;color:#141414}.c-sms{background:#141414;color:#fff}
 @media(min-width:861px){body{padding-bottom:0}}
 @media(max-width:860px){.gnb{display:none}.tel{margin-left:auto}.hero-in{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}
-.steps{grid-template-columns:1fr 1fr}.sites,.checks{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr);gap:10px}.gallery figcaption{padding:10px;font-size:13px}.callbar{display:flex}.cta{margin:40px 18px}}
+.steps{grid-template-columns:1fr 1fr}.sites,.checks,.kv,.cost{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr);gap:10px}.gallery figcaption{padding:10px;font-size:13px}.callbar{display:flex}.cta{margin:40px 18px}}
 @media(max-width:420px){.cards{grid-template-columns:1fr}.tel{display:none}}
 """
 
@@ -564,9 +689,9 @@ def statics():
     im.save(os.path.join(OUT, "assets/og.png"))
     write("/404.html", page("/404.html", "페이지를 찾을 수 없습니다 | 주차정석", "요청하신 페이지가 없습니다.",
           '<section class="hero sm"><div class="wrap"><h1>페이지를 찾을 수 없습니다</h1><p class="lead">주소가 바뀌었거나 없는 페이지입니다.</p><div class="cta-btns"><a class="btn y" href="/">홈으로</a><a class="btn" href="/area/">시공지역 보기</a></div></div></section>'))
-    write("/robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n")
     write("/vercel.json", json.dumps({"framework": None, "buildCommand": "", "outputDirectory": ".", "cleanUrls": True, "trailingSlash": True}, indent=2) + "\n")
 
+DESCS = {}
 def feeds(pages):
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for path, _, pr in pages:
@@ -574,7 +699,7 @@ def feeds(pages):
     sm.append("</urlset>")
     write("/sitemap.xml", "\n".join(sm) + "\n")
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%a, %d %b %Y %H:%M:%S +0900")
-    items = "".join(f"<item><title>{esc(t)}</title><link>{SITE_URL}{p}</link><guid>{SITE_URL}{p}</guid><pubDate>{now}</pubDate></item>\n" for p, t, _ in pages)
+    items = "".join(f"<item><title>{esc(t)}</title><link>{SITE_URL}{p}</link><guid>{SITE_URL}{p}</guid><description>{esc(DESCS.get(p, t))}</description><pubDate>{now}</pubDate></item>\n" for p, t, _ in pages)
     write("/rss.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>{BRAND}</title><link>{SITE_URL}/</link><description>주차라인 도색·카스토퍼·볼라드·차선규제봉 시공</description><language>ko</language><lastBuildDate>{now}</lastBuildDate>\n{items}</channel></rss>\n')
 
 def main():
@@ -600,12 +725,15 @@ def main():
     pages = [("/", "주차정석 | 주차라인 도색·카스토퍼·볼라드·차선규제봉 시공 전문", "1.0")]
     pages += [(f"/service/{s['slug']}/", f"{SVC_DETAIL[s['slug']][0]} 전문 시공 | 주차정석", "0.9") for s in SERVICES]
     pages.append(("/cases/", "주차라인 도색·카스토퍼 시공사례 | 주차정석", "0.9"))
+    build_guide()
+    pages.append(("/guide/", "주차구획 크기·주차선 색상 기준 정리 (주차장법·소방기본법) | 주차정석", "0.8"))
     pages.append(("/area/", "전국 주차라인 도색·볼라드·카스토퍼 시공 지역 | 주차정석", "0.8"))
     pages += [(f"/area/{k}/", f"{v['short']} 주차라인 도색·카스토퍼·볼라드 시공 지역 | 주차정석", "0.8") for k, v in SIDO_INFO.items()]
     for k, v in SIDO_INFO.items():
         for i, r in enumerate(v["regions"]):
             pages.append((r["url"], build_region(r, i, v["regions"]), "0.7"))
     feeds(pages)
+    ai_files(pages)
     print(f"pages: {len(pages)}  regions: {len(REGIONS)}")
 
 if __name__ == "__main__":
